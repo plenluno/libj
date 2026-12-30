@@ -1,7 +1,7 @@
 libj
 ====
 
-[![Build Status](https://travis-ci.org/plenluno/libj.png?branch=master)](https://travis-ci.org/plenluno/libj)
+[![CI](https://github.com/plenluno/libj/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/plenluno/libj/actions/workflows/ci.yml)
 
 libj is a cross-platform native runtime library equipped with Java/JavaScript-like API
 and enables you to write efficient C++ code in a similar way to Java/JavaScript.

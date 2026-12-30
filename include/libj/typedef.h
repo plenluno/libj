@@ -6,6 +6,7 @@
 #include <libj/config.h>
 
 #include <stddef.h>
+#include <stdint.h>
 #include <boost/cstdint.hpp>
 #include <string>
 
