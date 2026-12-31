@@ -3,10 +3,10 @@
 # tests cannot observe. The compiler is taken from CC and CXX. OLD_CMAKE, when
 # set, is a CMake older than libj accepts.
 #
-# usage: tools/config_test.sh
+# usage: tools/tests/linux_config_test.sh
 set -u
 
-src=$(cd "$(dirname "$0")/.." && pwd)
+src=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export CC=${CC:-gcc} CXX=${CXX:-g++}

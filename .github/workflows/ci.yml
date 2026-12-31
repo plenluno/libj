@@ -58,7 +58,7 @@ jobs:
           OLD_CMAKE_VER=3.13.5
           curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${OLD_CMAKE_VER}/cmake-${OLD_CMAKE_VER}-Linux-x86_64.tar.gz" |
             tar -xz -C "$RUNNER_TEMP"
-          OLD_CMAKE="$RUNNER_TEMP/cmake-${OLD_CMAKE_VER}-Linux-x86_64/bin/cmake" tools/config_test.sh
+          OLD_CMAKE="$RUNNER_TEMP/cmake-${OLD_CMAKE_VER}-Linux-x86_64/bin/cmake" tools/tests/linux_config_test.sh
 
   # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P2, 40/SPEC-FR14-P3, 40/SPEC-NFR1-P1
   macos:
@@ -100,7 +100,7 @@ jobs:
           submodules: recursive
 
       - name: Check the build script arguments
-        run: tools/windows-cmake_test.ps1
+        run: tools/tests/windows-cmake_test.ps1
 
       - name: Build
         run: tools/windows-cmake.ps1 -DLIBJ_BUILD_TEST=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
