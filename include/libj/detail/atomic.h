@@ -5,7 +5,7 @@
 
 #include <libj/config.h>
 
-# include <atomic>
-# define LIBJ_DETAIL_ATOMIC(T) std::atomic<T>
+#include <atomic>
+#define LIBJ_DETAIL_ATOMIC(T) std::atomic<T>
 
 #endif  // LIBJ_DETAIL_ATOMIC_H_
