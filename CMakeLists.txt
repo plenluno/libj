@@ -390,8 +390,18 @@ add_subdirectory(deps/iv/iv/lv5/third_party/netlib_dtoa)
 
 ## v8dtoa
 add_subdirectory(deps/iv/iv/lv5/third_party/v8_dtoa)
+if(MSVC)
+    target_compile_options(v8dtoa PRIVATE
+        "/FI${CMAKE_CURRENT_SOURCE_DIR}/cmake/v8_dtoa_msvc.h"
+    )
+endif(MSVC)
 
 ## gtest
+# GoogleTest uses std::tr1, which C++17 removed from Visual C++.
+if(MSVC)
+    add_definitions(-DGTEST_HAS_TR1_TUPLE=0)
+endif(MSVC)
+
 if(LIBJ_BUILD_GTEST)
     add_subdirectory(deps/googletest)
 endif(LIBJ_BUILD_GTEST)
