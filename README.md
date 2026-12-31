@@ -67,9 +67,6 @@ Needs Xcode. The script builds an `arm64` device library.
 * A CMake target that links `j` is compiled as C++17 or later.
 * With Clang on Linux, add `-stdlib=libc++` and link `c++` and `c++abi` in your
   own project.
-* The `LIBJ_USE_CXX11` option and macro were removed. An old setting of the
-  option is ignored.
-* `JsClosure` is always built.
 
 ### Tests
 
