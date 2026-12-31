@@ -108,7 +108,7 @@ String::CPtr str(const char32_t* utf32);
 
 #include <libj/impl/string.h>
 
-#if defined(LIBJ_USE_CXX11) && !defined(LIBJ_USE_MSVC)
+#ifndef LIBJ_USE_MSVC
 # ifdef LIBJ_USE_UTF32
 #  define LIBJ_U(S) U##S
 # else

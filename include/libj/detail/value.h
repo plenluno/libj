@@ -12,13 +12,7 @@
 
 #include <libj/detail/classify.h>
 
-#ifdef LIBJ_USE_CXX11
-# include <type_traits>
-#else
-# include <boost/functional/hash.hpp>
-# include <boost/type_traits/remove_const.hpp>
-# include <boost/type_traits/remove_reference.hpp>
-#endif
+#include <type_traits>
 
 namespace libj {
 namespace detail {
@@ -298,11 +292,7 @@ class Value {
         }
 
         virtual Size hashCode() const {
-#ifdef LIBJ_USE_CXX11
             static std::hash<T> hashFunc;
-#else
-            static boost::hash<T> hashFunc;
-#endif
             return hashFunc(held);
         }
 
@@ -343,8 +333,6 @@ class Value {
     placeholder* content;
 };
 
-#ifdef LIBJ_USE_CXX11
-
 template<typename T>
 class remove_const {
  public:
@@ -365,31 +353,6 @@ class remove_reference_and_const {
  public:
     typedef typename std::remove_const<nonref>::type type;
 };
-
-#else  // LIBJ_USE_CXX11
-
-template<typename T>
-class remove_const {
- public:
-    typedef typename boost::remove_const<T>::type type;
-};
-
-template<typename T>
-class remove_reference {
- public:
-    typedef typename boost::remove_reference<T>::type type;
-};
-
-template<typename T>
-class remove_reference_and_const {
- private:
-    typedef typename boost::remove_reference<T>::type nonref;
-
- public:
-    typedef typename boost::remove_const<nonref>::type type;
-};
-
-#endif  // LIBJ_USE_CXX11
 
 template<typename T>
 inline Boolean _to(Value* operand, T** out, Boolean instanceof) {
@@ -448,11 +411,7 @@ inline Boolean _to(
 }  // namespace detail
 }  // namespace libj
 
-#ifdef LIBJ_USE_CXX11
 namespace std {
-#else
-namespace boost {
-#endif
     template <>
     struct hash<libj::detail::Value> {
         std::size_t operator()(const libj::detail::Value& key) const {

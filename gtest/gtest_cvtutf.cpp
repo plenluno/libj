@@ -4,6 +4,7 @@
 #include <libj/glue/cvtutf.h>
 
 #include <string>
+#include <vector>
 
 #pragma GCC diagnostic ignored "-Wnarrowing"
 
@@ -138,6 +139,70 @@ TEST(GTestCvtUtf, TestUtf32LEToUtf32) {
     char s3[] = { 0xff, 0xff, 0xff, 0xff };
     s32 = toUtf32(s3, UTF32LE, -1, 1);
     ASSERT_EQ(0, s32.length());
+}
+
+TEST(GTestCvtUtf, TestUtf16BytesToUtf8) {
+    char be[] = { 0x00, 0x41, 0x30, 0x42, 0x00, 0x00 };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(be, UTF16BE, -1, -1));
+    ASSERT_EQ("A", toUtf8(be, UTF16BE, -1, 1));
+
+    char le[] = { 0x41, 0x00, 0x42, 0x30, 0x00, 0x00 };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(le, UTF16LE, -1, -1));
+    ASSERT_EQ("A", toUtf8(le, UTF16LE, -1, 1));
+}
+
+TEST(GTestCvtUtf, TestUtf16BytesEndingInHighSurrogate) {
+    // ConvertUTF keeps the lone surrogate, but iconv rejects it
+#ifdef LIBJ_USE_ICONV
+    const size_t length = 0;
+#else
+    const size_t length = 1;
+#endif
+
+    // the units after the terminator must not be read
+    char be[] = { 0xd8, 0x00, 0x00, 0x00, 0x00, 0x41, 0x00, 0x00 };
+    std::u16string s16 = toUtf16(be, UTF16BE, -1, -1);
+    ASSERT_EQ(length, s16.length());
+    if (length) ASSERT_EQ(0xd800, s16[0]);
+    s16 = toUtf16(be, UTF16BE, 2, -1);
+    ASSERT_EQ(length, s16.length());
+
+    char le[] = { 0x00, 0xd8, 0x00, 0x00, 0x41, 0x00, 0x00, 0x00 };
+    s16 = toUtf16(le, UTF16LE, -1, -1);
+    ASSERT_EQ(length, s16.length());
+    if (length) ASSERT_EQ(0xd800, s16[0]);
+
+    // exactly sized, so that a memory checker sees an over-read
+    std::vector<char16_t> units(2, 0);
+    reinterpret_cast<unsigned char*>(&units[0])[0] = 0xd8;
+    // with iconv, toUtf8 asserts on invalid input
+#ifndef LIBJ_USE_ICONV
+# if defined(LIBJ_USE_CLANG) && defined(LIBJ_USE_EXCEPTION)
+    // std::wstring_convert throws on invalid input
+    ASSERT_ANY_THROW(toUtf8(&units[0], UTF16BE, -1, -1));
+# else
+    toUtf8(&units[0], UTF16BE, -1, -1);
+# endif
+#endif
+    toUtf32(&units[0], UTF16BE, -1, -1);
+}
+
+TEST(GTestCvtUtf, TestUtf32BytesToUtf8) {
+    char be[] = {
+        0x00, 0x00, 0x00, 0x41,
+        0x00, 0x00, 0x30, 0x42,
+        0x00, 0x00, 0x00, 0x00
+    };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(be, UTF32BE, -1, -1));
+    ASSERT_EQ("A", toUtf8(be, UTF32BE, -1, 1));
+
+    char le[] = {
+        0x41, 0x00, 0x00, 0x00,
+        0x42, 0x30, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00
+    };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(le, UTF32LE, -1, -1));
+    ASSERT_EQ("A", toUtf8(le, UTF32LE, -1, 1));
 }
 
 TEST(GTestCvtUtf, TestUtf32ToUtf8) {

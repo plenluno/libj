@@ -10,6 +10,7 @@
 
 #define _USE_MATH_DEFINES
 #include <math.h>
+#include <cmath>
 
 #define __func__ __FUNCTION__
 
@@ -20,19 +21,5 @@
 #ifndef snprintf
 #define snprintf(s, n, f, ...) _snprintf_s(s, n, _TRUNCATE, f, __VA_ARGS__)
 #endif
-
-namespace std {
-    inline bool isinf(double x) {
-        return !!(_fpclass(x) & (_FPCLASS_PINF | _FPCLASS_NINF));
-    }
-
-    inline bool isnan(double x) {
-        return !!_isnan(x);
-    }
-
-    inline bool signbit(double x) {
-        return (_fpclass(x) & _FPCLASS_NZ) || x < 0;
-    }
-}
 
 #endif  // LIBJ_PLATFORM_WINDOWS_H_

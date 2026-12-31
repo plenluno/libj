@@ -7,7 +7,6 @@
 
 namespace libj {
 
-#ifdef LIBJ_USE_CXX11
 template <typename T, detail::Category =
     std::is_base_of<detail::MutableBase, T>::value
         ? detail::MUTABLE
@@ -18,18 +17,6 @@ template <typename T, detail::Category =
                 : std::is_base_of<detail::ObjectBase, T>::value
                     ? detail::OBJECT
                     : detail::PRIMITIVE>
-#else
-template <typename T, detail::Category =
-    boost::is_base_of<detail::MutableBase, T>::value
-        ? detail::MUTABLE
-        : boost::is_base_of<detail::ImmutableBase, T>::value
-            ? detail::IMMUTABLE
-            : boost::is_base_of<detail::SingletonBase, T>::value
-                ? detail::SINGLETON
-                : boost::is_base_of<detail::ObjectBase, T>::value
-                    ? detail::OBJECT
-                    : detail::PRIMITIVE>
-#endif
 class Type {
  public:
     typedef LIBJ_PTR_TYPE(T) Ptr;

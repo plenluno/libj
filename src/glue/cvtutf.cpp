@@ -6,6 +6,8 @@
 
 #include <assert.h>
 
+#include <memory>
+
 #ifdef LIBJ_USE_ICONV
 # include <errno.h>
 # include <iconv.h>
@@ -13,7 +15,7 @@
 # include <ConvertUTF.h>
 #endif
 
-#if defined(LIBJ_USE_CXX11) && defined(LIBJ_USE_CLANG)
+#ifdef LIBJ_USE_CLANG
 # define LIBJ_USE_CODECVT
 #endif
 
@@ -24,6 +26,45 @@
 
 namespace libj {
 namespace glue {
+
+#ifdef LIBJ_USE_CODECVT
+// std::wstring_convert reports invalid input by throwing, which aborts the
+// process without exceptions. Give it strings to return instead and turn them
+// into an empty result. Neither of them is the result of a valid conversion.
+template<typename Facet, typename C>
+class WideStringConvert {
+ public:
+    typedef std::basic_string<C> WideString;
+
+    WideStringConvert()
+#ifdef LIBJ_USE_EXCEPTION
+        {}
+#else
+        : cvt_("\xff", WideString(2, static_cast<C>(0xdfff))) {}
+#endif
+
+    template<typename... Args>
+    WideString from_bytes(Args... args) {
+        WideString result = cvt_.from_bytes(args...);
+#ifndef LIBJ_USE_EXCEPTION
+        if (result == WideString(2, static_cast<C>(0xdfff))) result.clear();
+#endif
+        return result;
+    }
+
+    template<typename... Args>
+    std::string to_bytes(Args... args) {
+        std::string result = cvt_.to_bytes(args...);
+#ifndef LIBJ_USE_EXCEPTION
+        if (result == "\xff") result.clear();
+#endif
+        return result;
+    }
+
+ private:
+    std::wstring_convert<Facet, C> cvt_;
+};
+#endif
 
 static const size_t NO_SIZE = static_cast<size_t>(-1);
 
@@ -105,7 +146,7 @@ size_t byteLengthAt(const void* data, UnicodeEncoding enc) {
 
 std::string utf16ToUtf8(const std::u16string& str) {
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
+    WideStringConvert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
     return cvt.to_bytes(str);
 #else
     assert(sizeof(char16_t) == 2);
@@ -120,7 +161,7 @@ std::string utf16ToUtf8(const std::u16string& str) {
 
 #ifdef LIBJ_USE_CODECVT
 std::u16string utf8ToUtf16(const std::string& str) {
-    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
+    WideStringConvert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
     return cvt.from_bytes(str);
 }
 #endif
@@ -654,7 +695,9 @@ static size_t findUtf16End(
         char16_t c16 = *pos;
         if (c16) {
             if (swap) c16 = swapChar16(c16);
-            bool surrogate = isSurrogatePair(c16);
+            // a high surrogate right before the terminator is not a pair
+            bool surrogate = isSurrogatePair(c16) &&
+                (len - l < 2 || *(pos + 1));
             size_t inc = surrogate ? 2 : 1;
             l += inc;
             if (l <= len) {
@@ -739,7 +782,7 @@ static std::u16string utf8ToUtf16(
     assert(data && sizeof(unsigned char) == 1 && sizeof(char16_t) == 2);
 
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
+    WideStringConvert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
     if (len == NO_SIZE && max == NO_SIZE) {
         return cvt.from_bytes(reinterpret_cast<const char*>(data));
     }
@@ -783,7 +826,7 @@ static std::u32string utf8ToUtf32(
     assert(data && sizeof(unsigned char) == 1 && sizeof(char32_t) == 4);
 
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> cvt;
+    WideStringConvert<std::codecvt_utf8<char32_t>, char32_t> cvt;
     if (len == NO_SIZE && max == NO_SIZE) {
         return cvt.from_bytes(reinterpret_cast<const char*>(data));
     }
@@ -826,8 +869,8 @@ static std::string utf16ToUtf8(
     assert(data && sizeof(unsigned char) == 1 && sizeof(char16_t) == 2);
 
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
-    if (len == NO_SIZE && max == NO_SIZE) {
+    WideStringConvert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
+    if (len == NO_SIZE && max == NO_SIZE && !needsSwap(enc)) {
         return cvt.to_bytes(data);
     }
 #endif
@@ -835,10 +878,9 @@ static std::string utf16ToUtf8(
     const char16_t* end;
     std::u16string* u16s;
     size_t num = findUtf16End(data, enc, len, max, &end, &u16s);
-    if (!num) {
-        delete u16s;
-        return std::string();
-    }
+    // to_bytes may throw on invalid input
+    const std::unique_ptr<std::u16string> swapped(u16s);
+    if (!num) return std::string();
 
     const char16_t* sourceStart;
     const char16_t* sourceEnd;
@@ -849,7 +891,6 @@ static std::string utf16ToUtf8(
         sourceStart = data;
         sourceEnd = end;
     }
-    delete u16s;
 
 #ifdef LIBJ_USE_CODECVT
     return cvt.to_bytes(sourceStart, sourceEnd);
@@ -888,7 +929,9 @@ static std::u16string utf16ToUtf16(
         char16_t c16 = *pos;
         if (c16) {
             if (swap) c16 = swapChar16(c16);
-            bool surrogate = isSurrogatePair(c16);
+            // a high surrogate right before the terminator is not a pair
+            bool surrogate = isSurrogatePair(c16) &&
+                (len - l < 2 || *(pos + 1));
             size_t inc = surrogate ? 2 : 1;
             l += inc;
             if (l <= len) {
@@ -959,8 +1002,8 @@ static std::string utf32ToUtf8(
     assert(data && sizeof(unsigned char) == 1 && sizeof(char32_t) == 4);
 
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> cvt;
-    if (len == NO_SIZE && max == NO_SIZE) {
+    WideStringConvert<std::codecvt_utf8<char32_t>, char32_t> cvt;
+    if (len == NO_SIZE && max == NO_SIZE && !needsSwap(enc)) {
         return cvt.to_bytes(data);
     }
 #endif
@@ -968,10 +1011,9 @@ static std::string utf32ToUtf8(
     const char32_t* end;
     std::u32string* u32s;
     size_t num = findUtf32End(data, enc, len, max, &end, &u32s);
-    if (!num) {
-        delete u32s;
-        return std::string();
-    }
+    // to_bytes may throw on invalid input
+    const std::unique_ptr<std::u32string> swapped(u32s);
+    if (!num) return std::string();
 
     const char32_t* sourceStart;
     const char32_t* sourceEnd;
@@ -982,7 +1024,6 @@ static std::string utf32ToUtf8(
         sourceStart = data;
         sourceEnd = end;
     }
-    delete u32s;
 
 #ifdef LIBJ_USE_CODECVT
     return cvt.to_bytes(sourceStart, sourceEnd);
@@ -1089,7 +1130,7 @@ std::u16string utf8ToUtf16(const std::string& str) {
 
 static std::u32string utf8ToUtf32(const std::string& str) {
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> cvt;
+    WideStringConvert<std::codecvt_utf8<char32_t>, char32_t> cvt;
     return cvt.from_bytes(str);
 #else
     return utf8ToUtf32(
@@ -1101,7 +1142,7 @@ static std::u32string utf8ToUtf32(const std::string& str) {
 
 static std::string utf32ToUtf8(const std::u32string& str) {
 #ifdef LIBJ_USE_CODECVT
-    std::wstring_convert<std::codecvt_utf8<char32_t>, char32_t> cvt;
+    WideStringConvert<std::codecvt_utf8<char32_t>, char32_t> cvt;
     return cvt.to_bytes(str);
 #else
     if (isBigEndian()) {

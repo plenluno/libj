@@ -6,11 +6,7 @@
 #define LIBJ_ERROR_INSTANCEOF(ID) \
     (ID == libj::Type<libj::Error>::id() || LIBJ_STATUS_INSTANCEOF(ID))
 
-#ifdef LIBJ_USE_CXX11
 namespace std {
-#else
-namespace boost {
-#endif
     template <>
     struct hash<libj::Error::Code> {
         std::size_t operator()(const libj::Error::Code& key) const {

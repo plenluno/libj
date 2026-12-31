@@ -5,8 +5,6 @@
 
 #include <libj/js_function.h>
 
-#ifdef LIBJ_USE_CXX11
-
 #include <functional>
 
 namespace libj {
@@ -19,7 +17,5 @@ class JsClosure : LIBJ_JS_FUNCTION(JsClosure)
 };
 
 }  // namespace libj
-
-#endif  // LIBJ_USE_CXX11
 
 #endif  // LIBJ_JS_CLOSURE_H_

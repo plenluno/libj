@@ -1,10 +1,23 @@
 # Copyright (c) 2012-2013 Plenluno All rights reserved.
 
-cmake_minimum_required(VERSION 2.8)
+cmake_minimum_required(VERSION 3.14)
+
+# CMake 4 rejects the minimum versions below 3.5 that the submodules declare.
+if(NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+    set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+endif()
 
 project(libj)
 
 include(CMakeDependentOption)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/LibjCheckCompiler.cmake)
+
+libj_check_compiler("${CMAKE_CXX_COMPILER_ID}" "${CMAKE_CXX_COMPILER_VERSION}")
+
+# libj and third-party code are built as ISO C++17, whatever a parent selects.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 # options ----------------------------------------------------------------------
 
@@ -12,13 +25,13 @@ if(NOT SUBMODULE_LIBJ)
     option(LIBJ_DEBUG         "Debug Mode"        OFF)
     option(LIBJ_TRACE         "Trace Mode"        OFF)
     option(LIBJ_USE_BDWGC     "Use BDW-GC"        OFF)
-    option(LIBJ_USE_CXX11     "Use C++11"         ON)
     option(LIBJ_USE_EXCEPTION "Use Exceptions"    OFF)
     option(LIBJ_USE_ICONV     "Use iconv"         OFF)
     option(LIBJ_USE_THREAD    "Use Threads"       OFF)
     option(LIBJ_USE_UTF32     "Use UTF32"         OFF)
     option(LIBJ_USE_XML       "Use XML"           OFF)
     option(LIBJ_BUILD_TEST    "Build Unit Tests"  OFF)
+    option(LIBJ_TEST_GNU      "Test as gnu++17"   OFF)
 
     cmake_dependent_option(LIBJ_BUILD_GTEST
         "Build Google Test" ON
@@ -47,13 +60,13 @@ endif(MSVC AND LIBJ_USE_UTF32)
 message(STATUS "LIBJ_DEBUG=${LIBJ_DEBUG}")
 message(STATUS "LIBJ_TRACE=${LIBJ_TRACE}")
 message(STATUS "LIBJ_USE_BDWGC=${LIBJ_USE_BDWGC}")
-message(STATUS "LIBJ_USE_CXX11=${LIBJ_USE_CXX11}")
 message(STATUS "LIBJ_USE_EXCEPTION=${LIBJ_USE_EXCEPTION}")
 message(STATUS "LIBJ_USE_ICONV=${LIBJ_USE_ICONV}")
 message(STATUS "LIBJ_USE_THREAD=${LIBJ_USE_THREAD}")
 message(STATUS "LIBJ_USE_UTF32=${LIBJ_USE_UTF32}")
 message(STATUS "LIBJ_USE_XML=${LIBJ_USE_XML}")
 message(STATUS "LIBJ_BUILD_TEST=${LIBJ_BUILD_TEST}")
+message(STATUS "LIBJ_TEST_GNU=${LIBJ_TEST_GNU}")
 
 # variables --------------------------------------------------------------------
 
@@ -105,6 +118,7 @@ set(libj-src
     src/json.cpp
     src/js_array.cpp
     src/js_array_buffer.cpp
+    src/js_closure.cpp
     src/js_data_view.cpp
     src/js_date.cpp
     src/js_object.cpp
@@ -123,13 +137,6 @@ set(libj-src
     src/glue/json.cpp
     src/glue/regexp.cpp
 )
-
-if(LIBJ_USE_CXX11)
-    set(libj-src
-        ${libj-src}
-        src/js_closure.cpp
-    )
-endif(LIBJ_USE_CXX11)
 
 if(LIBJ_USE_THREAD)
     set(libj-src
@@ -220,37 +227,33 @@ if(LIBJ_BUILD_TEST)
     )
 endif(LIBJ_BUILD_TEST)
 
-if(LIBJ_USE_CXX11 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+# "Clang" also matches Apple Clang.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     set(libj-linklibs
         ${libj-linklibs}
         c++
         c++abi
     )
-endif(LIBJ_USE_CXX11 AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+endif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 
-## libj-cxx11-cflags
-set(libj-cxx11-cflags
-    --std=c++0x
-)
+## libj-stdlib-cflags
+set(libj-stdlib-cflags)
 
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    set(libj-cxx11-cflags
-        ${libj-cxx11-cflags}
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    set(libj-stdlib-cflags
         -stdlib=libc++
     )
-endif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+endif(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 
 ## libj-common-cflags
 set(libj-common-cflags
     -fno-rtti
 )
 
-if(LIBJ_USE_CXX11)
-    set(libj-common-cflags
-        ${libj-common-cflags}
-        ${libj-cxx11-cflags}
-    )
-endif(LIBJ_USE_CXX11)
+set(libj-common-cflags
+    ${libj-common-cflags}
+    ${libj-stdlib-cflags}
+)
 
 if(NOT LIBJ_USE_EXCEPTION)
     set(libj-common-cflags
@@ -320,12 +323,10 @@ if(UNIX)
         )
     endif(NOT APPLE)
 
-    if(LIBJ_USE_CXX11)
-        set(libj-test-cflags
-            ${libj-test-cflags}
-            ${libj-cxx11-cflags}
-        )
-    endif(LIBJ_USE_CXX11)
+    set(libj-test-cflags
+        ${libj-test-cflags}
+        ${libj-stdlib-cflags}
+    )
 
     if(LIBJ_TRACE)
         set(libj-test-cflags
@@ -344,7 +345,6 @@ endif(UNIX)
 string(REPLACE ";" " " libj-cflags       "${libj-cflags}")
 string(REPLACE ";" " " libj-deps-cflags  "${libj-deps-cflags}")
 string(REPLACE ";" " " libj-test-cflags  "${libj-test-cflags}")
-string(REPLACE ";" " " libj-cxx11-cflags "${libj-cxx11-cflags}")
 
 # configure --------------------------------------------------------------------
 
@@ -353,6 +353,11 @@ CONFIGURE_FILE(
     ${CMAKE_CURRENT_SOURCE_DIR}/include/libj/config.h )
 
 # build libraries --------------------------------------------------------------
+
+## the trace output needs the symbols of executables
+if(LIBJ_TRACE)
+    set(CMAKE_ENABLE_EXPORTS ON)
+endif(LIBJ_TRACE)
 
 include_directories(
     ${libj-include}
@@ -370,6 +375,11 @@ endif(LIBJ_USE_BDWGC)
 ## convertutf
 if(NOT LIBJ_USE_ICONV)
     add_subdirectory(deps/convertutf)
+    if(UNIX)
+        set_target_properties(convertutf PROPERTIES
+            COMPILE_FLAGS "${libj-deps-cflags}"
+        )
+    endif(UNIX)
 endif(NOT LIBJ_USE_ICONV)
 
 ## jscre
@@ -380,8 +390,18 @@ add_subdirectory(deps/iv/iv/lv5/third_party/netlib_dtoa)
 
 ## v8dtoa
 add_subdirectory(deps/iv/iv/lv5/third_party/v8_dtoa)
+if(MSVC)
+    target_compile_options(v8dtoa PRIVATE
+        "/FI${CMAKE_CURRENT_SOURCE_DIR}/cmake/v8_dtoa_msvc.h"
+    )
+endif(MSVC)
 
 ## gtest
+# GoogleTest uses std::tr1, which C++17 removed from Visual C++.
+if(MSVC)
+    add_definitions(-DGTEST_HAS_TR1_TUPLE=0)
+endif(MSVC)
+
 if(LIBJ_BUILD_GTEST)
     add_subdirectory(deps/googletest)
 endif(LIBJ_BUILD_GTEST)
@@ -409,6 +429,9 @@ add_library(j STATIC
 target_link_libraries(j
     ${libj-deps}
 )
+
+# Targets that link j are compiled as C++17 or later.
+target_compile_features(j PUBLIC cxx_std_17)
 
 set_target_properties(j PROPERTIES
     COMPILE_FLAGS "${libj-cflags}"
