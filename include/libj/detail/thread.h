@@ -6,7 +6,7 @@
 #include <libj/thread.h>
 #include <libj/exception.h>
 
-# include <thread>
+#include <thread>
 
 namespace libj {
 namespace detail {
