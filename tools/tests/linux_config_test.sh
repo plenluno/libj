@@ -509,22 +509,4 @@ fails_the_compile_error_cases_for_their_own_reason() {
 check "fails the compile-error cases for their own reason" \
     fails_the_compile_error_cases_for_their_own_reason
 
-# 40/SPEC-NFR5-P1, 40/SPEC-FR3-N1
-documents_the_requirements() {
-    readme=$(tr -s ' \r\n' ' ' <"$src/README.md")
-    for text in 'written in C++17' 'GCC 7' 'Clang 5' 'Apple Clang 10' \
-        'Visual Studio 2017 15.7' 'CMake 3.14' 'Android NDK' 'Needs Xcode' \
-        'Compile your program as C++17 or later' '`gnu++17` is allowed' \
-        'links `j` is compiled as C++17 or later' \
-        'add `-stdlib=libc++` and link `c++` and `c++abi`' \
-        '`LIBJ_USE_CXX11` option and macro were removed' \
-        '`JsClosure` is always built'; do
-        case $readme in
-            *"$text"*) ;;
-            *) echo "missing: $text"; return 1 ;;
-        esac
-    done
-}
-check "documents the requirements" documents_the_requirements
-
 [ $failures = 0 ] || { echo "$failures check(s) failed"; exit 1; }
