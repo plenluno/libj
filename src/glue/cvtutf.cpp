@@ -6,6 +6,8 @@
 
 #include <assert.h>
 
+#include <memory>
+
 #ifdef LIBJ_USE_ICONV
 # include <errno.h>
 # include <iconv.h>
@@ -874,10 +876,9 @@ static std::string utf16ToUtf8(
     const char16_t* end;
     std::u16string* u16s;
     size_t num = findUtf16End(data, enc, len, max, &end, &u16s);
-    if (!num) {
-        delete u16s;
-        return std::string();
-    }
+    // to_bytes may throw on invalid input
+    const std::unique_ptr<std::u16string> swapped(u16s);
+    if (!num) return std::string();
 
     const char16_t* sourceStart;
     const char16_t* sourceEnd;
@@ -890,9 +891,7 @@ static std::string utf16ToUtf8(
     }
 
 #ifdef LIBJ_USE_CODECVT
-    std::string result = cvt.to_bytes(sourceStart, sourceEnd);
-    delete u16s;
-    return result;
+    return cvt.to_bytes(sourceStart, sourceEnd);
 #else
     num *= 6;
     unsigned char* out = new unsigned char[num];
@@ -907,7 +906,6 @@ static std::string utf16ToUtf8(
         strictConversion);
 
     std::string u8s(reinterpret_cast<const char*>(out), targetStart - out);
-    delete u16s;
     delete[] out;
     return u8s;
 #endif
@@ -1009,10 +1007,9 @@ static std::string utf32ToUtf8(
     const char32_t* end;
     std::u32string* u32s;
     size_t num = findUtf32End(data, enc, len, max, &end, &u32s);
-    if (!num) {
-        delete u32s;
-        return std::string();
-    }
+    // to_bytes may throw on invalid input
+    const std::unique_ptr<std::u32string> swapped(u32s);
+    if (!num) return std::string();
 
     const char32_t* sourceStart;
     const char32_t* sourceEnd;
@@ -1025,9 +1022,7 @@ static std::string utf32ToUtf8(
     }
 
 #ifdef LIBJ_USE_CODECVT
-    std::string result = cvt.to_bytes(sourceStart, sourceEnd);
-    delete u32s;
-    return result;
+    return cvt.to_bytes(sourceStart, sourceEnd);
 #else
     num *= 6;
     unsigned char* out = new unsigned char[num];
@@ -1042,7 +1037,6 @@ static std::string utf32ToUtf8(
         strictConversion);
 
     std::string u8s(reinterpret_cast<const char*>(out), targetStart - out);
-    delete u32s;
     delete[] out;
     return u8s;
 #endif
