@@ -56,10 +56,10 @@ jobs:
       - name: Check the build configuration
         if: matrix.dialect == 'c++17'
         run: |
-          old=cmake-3.13.5-Linux-x86_64
-          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v3.13.5/$old.tar.gz" |
+          OLD_CMAKE_VER=3.13.5
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${OLD_CMAKE_VER}/cmake-${OLD_CMAKE_VER}-Linux-x86_64.tar.gz" |
             tar -xz -C "$RUNNER_TEMP"
-          OLD_CMAKE="$RUNNER_TEMP/$old/bin/cmake" test/configure/run.sh
+          OLD_CMAKE="$RUNNER_TEMP/cmake-${OLD_CMAKE_VER}-Linux-x86_64/bin/cmake" tools/config_test.sh
 
   # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P2, 40/SPEC-FR14-P3, 40/SPEC-NFR1-P1
   macos:

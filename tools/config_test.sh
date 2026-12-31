@@ -3,10 +3,10 @@
 # tests cannot observe. The compiler is taken from CC and CXX. OLD_CMAKE, when
 # set, is a CMake older than libj accepts.
 #
-# usage: test/configure/run.sh
+# usage: tools/config_test.sh
 set -u
 
-src=$(cd "$(dirname "$0")/../.." && pwd)
+src=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export CC=${CC:-gcc} CXX=${CXX:-g++}
@@ -470,14 +470,15 @@ check "keeps the pointer and thread types" keeps_the_pointer_and_thread_types
 has_no_condition_on_the_removed_macro() {
     ! grep -rn LIBJ_USE_CXX11 "$src/CMakeLists.txt" "$src/cmake" \
         "$src/include" "$src/src" "$src/gtest" "$src/tools"/*.sh \
-        "$src/tools"/*.ps1 --exclude=config.h
+        "$src/tools"/*.ps1 --exclude=config.h --exclude='*_test.*'
 }
 check "has no condition on the removed macro" \
     has_no_condition_on_the_removed_macro
 
 # 40/SPEC-FR12-N1
 selects_no_old_toolchain() {
-    ! grep -E 'Visual Studio 11|4\.9' "$src/tools"/*.sh "$src/tools"/*.ps1
+    ! grep -E 'Visual Studio 11|4\.9' --exclude='*_test.*' \
+        "$src/tools"/*.sh "$src/tools"/*.ps1
 }
 check "selects no old toolchain in the scripts" selects_no_old_toolchain
 
