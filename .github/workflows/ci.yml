@@ -47,7 +47,6 @@ jobs:
         run: build/gtest/libj-test
 
       - name: Test under valgrind
-        if: matrix.compiler == 'GCC' && matrix.dialect == 'c++17'
         run: >
           valgrind --leak-check=full
           --errors-for-leak-kinds=definite,indirect --error-exitcode=1
@@ -86,6 +85,9 @@ jobs:
 
       - name: Test
         run: build/gtest/libj-test
+
+      - name: Check for memory leaks
+        run: leaks --atExit -- build/gtest/libj-test
 
   # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P3, 40/SPEC-FR12-P1, 40/SPEC-FR14-P4,
   # 40/SPEC-FR1-P2, 40/SPEC-NFR1-P1
