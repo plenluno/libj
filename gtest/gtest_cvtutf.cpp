@@ -140,6 +140,34 @@ TEST(GTestCvtUtf, TestUtf32LEToUtf32) {
     ASSERT_EQ(0, s32.length());
 }
 
+TEST(GTestCvtUtf, TestUtf16BytesToUtf8) {
+    char be[] = { 0x00, 0x41, 0x30, 0x42, 0x00, 0x00 };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(be, UTF16BE, -1, -1));
+    ASSERT_EQ("A", toUtf8(be, UTF16BE, -1, 1));
+
+    char le[] = { 0x41, 0x00, 0x42, 0x30, 0x00, 0x00 };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(le, UTF16LE, -1, -1));
+    ASSERT_EQ("A", toUtf8(le, UTF16LE, -1, 1));
+}
+
+TEST(GTestCvtUtf, TestUtf32BytesToUtf8) {
+    char be[] = {
+        0x00, 0x00, 0x00, 0x41,
+        0x00, 0x00, 0x30, 0x42,
+        0x00, 0x00, 0x00, 0x00
+    };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(be, UTF32BE, -1, -1));
+    ASSERT_EQ("A", toUtf8(be, UTF32BE, -1, 1));
+
+    char le[] = {
+        0x41, 0x00, 0x00, 0x00,
+        0x42, 0x30, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00
+    };
+    ASSERT_EQ("A\xe3\x81\x82", toUtf8(le, UTF32LE, -1, -1));
+    ASSERT_EQ("A", toUtf8(le, UTF32LE, -1, 1));
+}
+
 TEST(GTestCvtUtf, TestUtf32ToUtf8) {
     std::u32string s32;
     std::string s8 = fromUtf32(s32, UTF8);

@@ -26,7 +26,8 @@ function Assert-Configure($expected, $options) {
 
 # the expectations below must not depend on the environment of the caller
 $saved = @{}
-foreach ($name in 'CMAKE_GENERATOR', 'CMAKE_GENERATOR_PLATFORM') {
+foreach ($name in 'CMAKE_GENERATOR', 'CMAKE_GENERATOR_PLATFORM',
+    'CMAKE_BUILD_TYPE') {
   $saved[$name] = [Environment]::GetEnvironmentVariable($name)
   [Environment]::SetEnvironmentVariable($name, $null)
 }
@@ -47,6 +48,17 @@ try {
   $env:CMAKE_GENERATOR_PLATFORM = 'Win32'
   Assert-Configure '..' @()
   $env:CMAKE_GENERATOR_PLATFORM = $null
+
+  # a platform or a generator given as an argument is a choice too
+  Assert-Configure '-DCMAKE_GENERATOR_PLATFORM=Win32 ..' `
+    @('-DCMAKE_GENERATOR_PLATFORM=Win32')
+  Assert-Configure '-DCMAKE_BUILD_TYPE=Release -G Ninja ..' @('-G', 'Ninja')
+  Assert-Configure '-G Ninja -DCMAKE_BUILD_TYPE=Debug ..' `
+    @('-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Debug')
+
+  # an earlier run has cached its platform
+  New-Item -ItemType File -Path (Join-Path 'build' 'CMakeCache.txt') | Out-Null
+  Assert-Configure '..' @()
 
   # 40/SPEC-FR12-N1
   if (Select-String -Path $script -Pattern 'Visual Studio 11') {

@@ -866,7 +866,7 @@ static std::string utf16ToUtf8(
 
 #ifdef LIBJ_USE_CODECVT
     WideStringConvert<std::codecvt_utf8_utf16<char16_t>, char16_t> cvt;
-    if (len == NO_SIZE && max == NO_SIZE) {
+    if (len == NO_SIZE && max == NO_SIZE && !needsSwap(enc)) {
         return cvt.to_bytes(data);
     }
 #endif
@@ -888,10 +888,11 @@ static std::string utf16ToUtf8(
         sourceStart = data;
         sourceEnd = end;
     }
-    delete u16s;
 
 #ifdef LIBJ_USE_CODECVT
-    return cvt.to_bytes(sourceStart, sourceEnd);
+    std::string result = cvt.to_bytes(sourceStart, sourceEnd);
+    delete u16s;
+    return result;
 #else
     num *= 6;
     unsigned char* out = new unsigned char[num];
@@ -906,6 +907,7 @@ static std::string utf16ToUtf8(
         strictConversion);
 
     std::string u8s(reinterpret_cast<const char*>(out), targetStart - out);
+    delete u16s;
     delete[] out;
     return u8s;
 #endif
@@ -999,7 +1001,7 @@ static std::string utf32ToUtf8(
 
 #ifdef LIBJ_USE_CODECVT
     WideStringConvert<std::codecvt_utf8<char32_t>, char32_t> cvt;
-    if (len == NO_SIZE && max == NO_SIZE) {
+    if (len == NO_SIZE && max == NO_SIZE && !needsSwap(enc)) {
         return cvt.to_bytes(data);
     }
 #endif
@@ -1021,10 +1023,11 @@ static std::string utf32ToUtf8(
         sourceStart = data;
         sourceEnd = end;
     }
-    delete u32s;
 
 #ifdef LIBJ_USE_CODECVT
-    return cvt.to_bytes(sourceStart, sourceEnd);
+    std::string result = cvt.to_bytes(sourceStart, sourceEnd);
+    delete u32s;
+    return result;
 #else
     num *= 6;
     unsigned char* out = new unsigned char[num];
@@ -1039,6 +1042,7 @@ static std::string utf32ToUtf8(
         strictConversion);
 
     std::string u8s(reinterpret_cast<const char*>(out), targetStart - out);
+    delete u32s;
     delete[] out;
     return u8s;
 #endif

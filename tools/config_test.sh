@@ -107,9 +107,10 @@ check "uses no older or GNU standard" uses_no_other_standard
 
 # 40/SPEC-FR9-P1
 keeps_the_closure_and_its_tests() {
-    nm -C "$work/main/libj.a" | grep -q 'libj::JsClosure::create' &&
-        "$work/main/gtest/libj-test" --gtest_filter='*Closure*' |
-        grep -E '\[  PASSED  \] [1-9]'
+    nm -C "$work/main/libj.a" | grep -q 'libj::JsClosure::create' || return 1
+    output=$("$work/main/gtest/libj-test" --gtest_filter='*Closure*') ||
+        { echo "$output"; return 1; }
+    echo "$output" | grep -E '\[  PASSED  \] [1-9]'
 }
 check "keeps JsClosure and its tests" keeps_the_closure_and_its_tests
 
