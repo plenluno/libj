@@ -6,7 +6,7 @@
 #include <libj/typed_set.h>
 #include <libj/string_builder.h>
 
-# include <unordered_map>
+#include <unordered_map>
 
 #define LIBJ_ENTRY_INSTANCEOF(ID) \
     ID == libj::Type<EntryT>::id() || LIBJ_MUTABLE_INSTANCEOF(ID)
