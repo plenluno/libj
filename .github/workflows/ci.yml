@@ -54,7 +54,6 @@ jobs:
 
       # CMake 3.13 is older than libj accepts.
       - name: Check the build configuration
-        if: matrix.dialect == 'c++17'
         run: |
           OLD_CMAKE_VER=3.13.5
           curl -fsSL "https://github.com/Kitware/CMake/releases/download/v${OLD_CMAKE_VER}/cmake-${OLD_CMAKE_VER}-Linux-x86_64.tar.gz" |
