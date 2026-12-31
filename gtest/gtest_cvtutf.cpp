@@ -4,6 +4,7 @@
 #include <libj/glue/cvtutf.h>
 
 #include <string>
+#include <vector>
 
 #pragma GCC diagnostic ignored "-Wnarrowing"
 
@@ -148,6 +149,27 @@ TEST(GTestCvtUtf, TestUtf16BytesToUtf8) {
     char le[] = { 0x41, 0x00, 0x42, 0x30, 0x00, 0x00 };
     ASSERT_EQ("A\xe3\x81\x82", toUtf8(le, UTF16LE, -1, -1));
     ASSERT_EQ("A", toUtf8(le, UTF16LE, -1, 1));
+}
+
+TEST(GTestCvtUtf, TestUtf16BytesEndingInHighSurrogate) {
+    // the units after the terminator must not be read
+    char be[] = { 0xd8, 0x00, 0x00, 0x00, 0x00, 0x41, 0x00, 0x00 };
+    std::u16string s16 = toUtf16(be, UTF16BE, -1, -1);
+    ASSERT_EQ(1, s16.length());
+    ASSERT_EQ(0xd800, s16[0]);
+    s16 = toUtf16(be, UTF16BE, 2, -1);
+    ASSERT_EQ(1, s16.length());
+
+    char le[] = { 0x00, 0xd8, 0x00, 0x00, 0x41, 0x00, 0x00, 0x00 };
+    s16 = toUtf16(le, UTF16LE, -1, -1);
+    ASSERT_EQ(1, s16.length());
+    ASSERT_EQ(0xd800, s16[0]);
+
+    // exactly sized, so that a memory checker sees an over-read
+    std::vector<char16_t> units(2, 0);
+    reinterpret_cast<unsigned char*>(&units[0])[0] = 0xd8;
+    toUtf8(&units[0], UTF16BE, -1, -1);
+    toUtf32(&units[0], UTF16BE, -1, -1);
 }
 
 TEST(GTestCvtUtf, TestUtf32BytesToUtf8) {

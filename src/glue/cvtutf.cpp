@@ -695,7 +695,9 @@ static size_t findUtf16End(
         char16_t c16 = *pos;
         if (c16) {
             if (swap) c16 = swapChar16(c16);
-            bool surrogate = isSurrogatePair(c16);
+            // a high surrogate right before the terminator is not a pair
+            bool surrogate = isSurrogatePair(c16) &&
+                (len - l < 2 || *(pos + 1));
             size_t inc = surrogate ? 2 : 1;
             l += inc;
             if (l <= len) {
@@ -927,7 +929,9 @@ static std::u16string utf16ToUtf16(
         char16_t c16 = *pos;
         if (c16) {
             if (swap) c16 = swapChar16(c16);
-            bool surrogate = isSurrogatePair(c16);
+            // a high surrogate right before the terminator is not a pair
+            bool surrogate = isSurrogatePair(c16) &&
+                (len - l < 2 || *(pos + 1));
             size_t inc = surrogate ? 2 : 1;
             l += inc;
             if (l <= len) {

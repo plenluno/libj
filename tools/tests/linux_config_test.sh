@@ -241,7 +241,7 @@ check "still rejects unsupported combinations" \
 # 40/SPEC-FR10-P1, 40/SPEC-FR10-N1
 checks_the_compiler_version() {
     cat >"$work/version.cmake" <<EOF
-include($src/cmake/LibjCheckCompiler.cmake)
+include("$src/cmake/LibjCheckCompiler.cmake")
 libj_check_compiler("\${ID}" "\${VERSION}")
 EOF
     for compiler in GNU:7.0 Clang:5.0 AppleClang:10.0 MSVC:19.14; do
