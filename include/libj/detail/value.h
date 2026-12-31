@@ -12,7 +12,7 @@
 
 #include <libj/detail/classify.h>
 
-# include <type_traits>
+#include <type_traits>
 
 namespace libj {
 namespace detail {
