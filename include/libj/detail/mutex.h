@@ -6,7 +6,7 @@
 #include <libj/config.h>
 #include <libj/detail/noncopyable.h>
 
-# include <mutex>
+#include <mutex>
 
 namespace libj {
 namespace detail {
