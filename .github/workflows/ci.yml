@@ -11,9 +11,116 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    # Pinned: CMake 4 (newer images) dropped the CMake 2.8 compatibility
-    # that CMakeLists.txt and the submodules require.
+  # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P1, 40/SPEC-FR14-P1, 40/SPEC-FR14-P2,
+  # 40/SPEC-NFR1-P1
+  linux:
+    name: Linux, ${{ matrix.compiler }}, ${{ matrix.dialect }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [GCC, Clang]
+        dialect: [c++17, gnu++17]
+    env:
+      CC: ${{ matrix.compiler == 'GCC' && 'gcc' || 'clang-18' }}
+      CXX: ${{ matrix.compiler == 'GCC' && 'g++' || 'clang++-18' }}
+      TEST_GNU: ${{ matrix.dialect == 'gnu++17' && 'ON' || 'OFF' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Install packages
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get install -qq valgrind libc++-18-dev libc++abi-18-dev
+
+      - name: Build
+        run: |
+          "$CXX" --version
+          cmake -S . -B build -DLIBJ_USE_THREAD=ON -DLIBJ_USE_XML=ON \
+            -DLIBJ_BUILD_TEST=ON -DLIBJ_TEST_GNU="$TEST_GNU"
+          cmake --build build --parallel "$(nproc)"
+
+      - name: Test
+        run: build/gtest/libj-test
+
+      - name: Test under valgrind
+        if: matrix.compiler == 'GCC' && matrix.dialect == 'c++17'
+        run: >
+          valgrind --leak-check=full
+          --errors-for-leak-kinds=definite,indirect --error-exitcode=1
+          build/gtest/libj-test
+
+      # CMake 3.13 is older than libj accepts.
+      - name: Check the build configuration
+        if: matrix.dialect == 'c++17'
+        run: |
+          old=cmake-3.13.5-Linux-x86_64
+          curl -fsSL "https://github.com/Kitware/CMake/releases/download/v3.13.5/$old.tar.gz" |
+            tar -xz -C "$RUNNER_TEMP"
+          OLD_CMAKE="$RUNNER_TEMP/$old/bin/cmake" test/configure/run.sh
+
+  # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P2, 40/SPEC-FR14-P3, 40/SPEC-NFR1-P1
+  macos:
+    name: macOS, Apple Clang, ${{ matrix.dialect }}
+    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dialect: [c++17, gnu++17]
+    env:
+      TEST_GNU: ${{ matrix.dialect == 'gnu++17' && 'ON' || 'OFF' }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build
+        run: |
+          c++ --version
+          cmake -S . -B build -DLIBJ_BUILD_TEST=ON -DLIBJ_TEST_GNU="$TEST_GNU"
+          cmake --build build --parallel "$(sysctl -n hw.ncpu)"
+
+      - name: Test
+        run: build/gtest/libj-test
+
+  # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P3, 40/SPEC-FR12-P1, 40/SPEC-FR14-P4,
+  # 40/SPEC-FR1-P2, 40/SPEC-NFR1-P1
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Check the build script arguments
+        run: test/configure/windows_script_test.ps1
+
+      - name: Build
+        run: tools/windows-cmake.ps1 -DLIBJ_BUILD_TEST=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+
+      - name: Check the language standard
+        run: |
+          $projects = Get-ChildItem build -Recurse -Filter *.vcxproj |
+            Where-Object { $_.Name -match '^(j|libj-test|gtest|jscre|convertutf|v8dtoa)\.vcxproj$' }
+          if ($projects.Count -ne 6) { throw "found $($projects.Count) projects" }
+          foreach ($project in $projects) {
+            if (!(Select-String -Path $project.FullName -Pattern 'stdcpp17')) {
+              throw "$($project.Name) is not built as C++17"
+            }
+          }
+
+      - name: Test
+        run: build/gtest/Release/libj-test.exe
+
+  # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P4, 40/SPEC-FR12-P1
+  android:
+    name: Android
     runs-on: ubuntu-24.04
     steps:
       - name: Check out
@@ -21,24 +128,24 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install valgrind
+      - name: Build
         run: |
-          sudo apt-get -qq update
-          sudo apt-get install -qq valgrind
+          export ANDROID_NDK="$ANDROID_NDK_HOME"
+          tools/android-cmake.sh
+          test -f build.android/libj.a
+          grep -q 'ANDROID_ABI:.*=armeabi-v7a' build.android/CMakeCache.txt
+
+  # 40/SPEC-NFR3-P1, 40/SPEC-FR13-P5, 40/SPEC-FR12-P1
+  ios:
+    name: iOS
+    runs-on: macos-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
 
       - name: Build
         run: |
-          gcc --version
-          mkdir build
-          cd build
-          cmake -DLIBJ_USE_THREAD=ON -DLIBJ_USE_XML=ON -DLIBJ_BUILD_TEST=ON ..
-          make -j"$(nproc)"
-
-      - name: Test
-        run: build/gtest/libj-test
-
-      - name: Test under valgrind
-        run: >
-          valgrind --leak-check=full
-          --errors-for-leak-kinds=definite,indirect --error-exitcode=1
-          build/gtest/libj-test
+          tools/ios-cmake.sh
+          lipo -info build.ios/Release-iphoneos/libj.a | grep -q 'arm64'

@@ -1,5 +1,5 @@
 #!/bin/sh
-mkdir -p build.ios
-cd build.ios
-cmake -DCMAKE_TOOLCHAIN_FILE=`dirname $0`/ios-cmake/toolchain/iOS.cmake -DCMAKE_BUILD_TYPE=Release -GXcode $@ ..
-xcodebuild -configuration Release
+mkdir -p build.ios &&
+cd build.ios &&
+cmake -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_BUILD_TYPE=Release -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY "$@" .. &&
+cmake --build . --config Release

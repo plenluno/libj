@@ -1,6 +1,6 @@
 # Copyright (c) 2013 Plenluno All rights reserved.
 
-cmake_minimum_required(VERSION 2.8)
+cmake_minimum_required(VERSION 3.14)
 
 project(gtest)
 
@@ -14,6 +14,7 @@ set(libj-test-src
     gtest_json.cpp
     gtest_js_array.cpp
     gtest_js_array_buffer.cpp
+    gtest_js_closure.cpp
     gtest_js_data_view.cpp
     gtest_js_date.cpp
     gtest_js_function.cpp
@@ -37,13 +38,6 @@ set(libj-test-src
     gtest_value.cpp
     gtest_value_holder.cpp
 )
-
-if(LIBJ_USE_CXX11)
-    set(libj-test-src
-        ${libj-test-src}
-        gtest_js_closure.cpp
-    )
-endif(LIBJ_USE_CXX11)
 
 if(LIBJ_USE_THREAD)
     set(libj-test-src
@@ -77,3 +71,10 @@ target_link_libraries(libj-test
 set_target_properties(libj-test PROPERTIES
     COMPILE_FLAGS "${libj-test-cflags}"
 )
+
+# Only the unit test sources change dialect; MSVC has no GNU one.
+if(LIBJ_TEST_GNU)
+    set_target_properties(libj-test PROPERTIES
+        CXX_EXTENSIONS ON
+    )
+endif(LIBJ_TEST_GNU)

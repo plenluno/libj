@@ -6,11 +6,7 @@
 #include <libj/typed_set.h>
 #include <libj/string_builder.h>
 
-#ifdef LIBJ_USE_CXX11
 # include <unordered_map>
-#else
-# include <boost/unordered_map.hpp>
-#endif
 
 #define LIBJ_ENTRY_INSTANCEOF(ID) \
     ID == libj::Type<EntryT>::id() || LIBJ_MUTABLE_INSTANCEOF(ID)
@@ -21,11 +17,7 @@ namespace detail {
 template<typename I>
 class Map : public I {
  private:
-#ifdef LIBJ_USE_CXX11
     typedef std::unordered_map<Value, Value> Container;
-#else
-    typedef boost::unordered_map<Value, Value> Container;
-#endif
     typedef typename Container::const_iterator CItr;
 
     typedef typename I::Entry EntryT;

@@ -5,24 +5,15 @@
 
 #include <libj/config.h>
 
+// libc++ has no std::auto_ptr in C++17, which the bundled Boost does not detect.
+#if defined(__clang__) && !defined(BOOST_NO_AUTO_PTR)
+# define BOOST_NO_AUTO_PTR
+#endif
+
 #include <stddef.h>
 #include <stdint.h>
 #include <boost/cstdint.hpp>
 #include <string>
-
-#ifndef LIBJ_USE_CXX11
-
-typedef uint16_t char16_t;
-typedef uint32_t char32_t;
-
-namespace std {
-
-typedef basic_string<char16_t> u16string;
-typedef basic_string<char32_t> u32string;
-
-}  // namespace std
-
-#endif  // LIBJ_USE_CXX11
 
 namespace libj {
 

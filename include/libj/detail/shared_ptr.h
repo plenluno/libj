@@ -3,7 +3,7 @@
 #ifndef LIBJ_DETAIL_SHARED_PTR_H_
 #define LIBJ_DETAIL_SHARED_PTR_H_
 
-#if defined(LIBJ_USE_CXX11) && !defined(LIBJ_USE_CLANG)
+#ifndef LIBJ_USE_CLANG
 
 #include <memory>
 
@@ -18,7 +18,7 @@ struct SharedPtr {
 }  // namespace detail
 }  // namespace libj
 
-#else  // LIBJ_USE_CXX11
+#else  // LIBJ_USE_CLANG
 
 #define LIBJ_DISABLE_BOOST_SP_GET_DELETER
 #include "boost/shared_ptr.hpp"
@@ -34,6 +34,6 @@ struct SharedPtr {
 }  // namespace detail
 }  // namespace libj
 
-#endif  // LIBJ_USE_CXX11
+#endif  // LIBJ_USE_CLANG
 
 #endif  // LIBJ_DETAIL_SHARED_PTR_H_

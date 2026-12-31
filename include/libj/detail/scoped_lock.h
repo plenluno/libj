@@ -10,8 +10,6 @@ namespace detail {
 
 class Condition;
 
-#ifdef LIBJ_USE_CXX11
-
 class ScopedLock : private NonCopyable {
  public:
     ScopedLock(Mutex& mutex) : lock_(mutex.mutex_) {}
@@ -21,26 +19,6 @@ class ScopedLock : private NonCopyable {
 
     friend class Condition;
 };
-
-#else  // LIBJ_USE_CXX11
-
-class ScopedLock : private NonCopyable {
- public:
-    ScopedLock(Mutex& mutex) : mutex_(mutex) {
-        mutex_.lock();
-    }
-
-    ~ScopedLock() {
-        mutex_.unlock();
-    }
-
- private:
-    Mutex& mutex_;
-
-    friend class Condition;
-};
-
-#endif  // LIBJ_USE_CXX11
 
 }  // namespace detail
 }  // namespace libj
