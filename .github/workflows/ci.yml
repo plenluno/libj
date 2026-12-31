@@ -47,7 +47,7 @@ jobs:
         run: build/gtest/libj-test
 
       - name: Test under valgrind
-        if: matrix.compiler == 'GCC' && matrix.dialect == 'c++17'
+        if: matrix.dialect == 'c++17'
         run: >
           valgrind --leak-check=full
           --errors-for-leak-kinds=definite,indirect --error-exitcode=1
