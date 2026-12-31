@@ -6,7 +6,7 @@
 #include <libj/typedef.h>
 #include <libj/detail/pointer.h>
 
-# include <type_traits>
+#include <type_traits>
 
 namespace libj {
 namespace detail {
