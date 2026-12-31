@@ -101,7 +101,7 @@ jobs:
           submodules: recursive
 
       - name: Check the build script arguments
-        run: test/configure/windows_script_test.ps1
+        run: tools/windows-cmake-test.ps1
 
       - name: Build
         run: tools/windows-cmake.ps1 -DLIBJ_BUILD_TEST=ON -DCMAKE_EXPORT_COMPILE_COMMANDS=ON

@@ -2,7 +2,7 @@
 # arguments the script passes to it.
 $ErrorActionPreference = 'Stop'
 
-$script = Join-Path $PSScriptRoot '../../tools/windows-cmake.ps1'
+$script = Join-Path $PSScriptRoot 'windows-cmake.ps1'
 $work = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid())
 New-Item -ItemType Directory -Path $work | Out-Null
 $calls = New-Object System.Collections.ArrayList
