@@ -1,7 +1,8 @@
 #!/bin/bash
 # Builds libj with every combination of its build options that configuration
 # accepts, prints one "<result> <options>" line for each, and fails when an
-# accepted combination does not build.
+# accepted combination does not build, or when configuration fails for any
+# reason other than a combination rule of CMakeLists.txt.
 #
 # usage: test/configure/option_combinations.sh [libj-source-dir] [jobs]
 src=$(cd "${1:-$(dirname "$0")/../..}" && pwd)
@@ -30,8 +31,28 @@ build() {
 
     mkdir "$work/$i/build"
     cd "$work/$i/build" || exit 1
+    # the combination rules of CMakeLists.txt, in the order it checks them
+    rule=
+    case "$options " in
+        *TRACE=ON*)
+            case "$options " in
+                *DEBUG=ON*)
+                    [[ $options == *USE_THREAD=ON* ]] &&
+                        rule='LIBJ_TRACE=ON but LIBJ_USE_THREAD=ON' ;;
+                *) rule='LIBJ_TRACE=ON but LIBJ_DEBUG=OFF' ;;
+            esac ;;
+    esac
+    if [ -z "$rule" ] && [[ $options == *USE_BDWGC=ON* ]] &&
+        [[ $options == *USE_THREAD=ON* ]]; then
+        rule='LIBJ_USE_BDWGC=ON but LIBJ_USE_THREAD=ON'
+    fi
+
     if ! cmake $options ../src >cmake.log 2>&1; then
-        echo "rejected$options"
+        if [ -n "$rule" ] && grep -qF "$rule" cmake.log; then
+            echo "rejected$options"
+        else
+            echo "failed$options"
+        fi
     elif make j >make.log 2>&1; then
         echo "built$options"
     else

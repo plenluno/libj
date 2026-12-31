@@ -3,7 +3,7 @@
 #ifndef LIBJ_DETAIL_POINTER_H_
 #define LIBJ_DETAIL_POINTER_H_
 
-#include <libj/config.h>
+#include <libj/typedef.h>
 
 namespace libj {
 namespace detail {

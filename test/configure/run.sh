@@ -414,6 +414,27 @@ links_a_program_with_every_public_header() {
 check "links a program with every public header" \
     links_a_program_with_every_public_header
 
+# 40/SPEC-FR3-P1: a program may include any public header first
+compiles_each_public_header_on_its_own() {
+    flags=
+    for include in $includes deps/pugixml/src; do
+        flags="$flags -I $tree/$include"
+    done
+    configure "$work/alone" "$tree" -DLIBJ_USE_THREAD=ON \
+        -DLIBJ_USE_XML=ON || return 1
+    status=0
+    for header in $(cd "$tree/include" &&
+        ls libj/*.h libj/glue/*.h libj/xml/*.h | grep -v 'libj/trace\.h'); do
+        echo "#include <$header>" |
+            "$CXX" -std=c++17 $stdlib_flags -fno-rtti -fshort-wchar $flags \
+                -fsyntax-only -x c++ - ||
+            { echo "does not compile alone: $header"; status=1; }
+    done
+    return $status
+}
+check "compiles each public header on its own" \
+    compiles_each_public_header_on_its_own
+
 # 40/SPEC-FR7-P1, 40/SPEC-FR7-P2
 keeps_the_pointer_and_thread_types() {
     if is_clang; then

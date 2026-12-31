@@ -24,6 +24,13 @@ function Assert-Configure($expected, $options) {
   }
 }
 
+# the expectations below must not depend on the environment of the caller
+$saved = @{}
+foreach ($name in 'CMAKE_GENERATOR', 'CMAKE_GENERATOR_PLATFORM') {
+  $saved[$name] = [Environment]::GetEnvironmentVariable($name)
+  [Environment]::SetEnvironmentVariable($name, $null)
+}
+
 Push-Location $work
 try {
   # 40/SPEC-FR12-P2: without a generator CMake takes the newest Visual Studio
@@ -33,6 +40,14 @@ try {
   # 40/SPEC-FR12-P2
   Assert-Configure '-A Win32 ..' @('-A', 'Win32')
 
+  # 40/SPEC-FR12-P2: a generator or a platform in the environment is a choice
+  $env:CMAKE_GENERATOR = 'Ninja'
+  Assert-Configure '-DCMAKE_BUILD_TYPE=Release ..' @()
+  $env:CMAKE_GENERATOR = $null
+  $env:CMAKE_GENERATOR_PLATFORM = 'Win32'
+  Assert-Configure '..' @()
+  $env:CMAKE_GENERATOR_PLATFORM = $null
+
   # 40/SPEC-FR12-N1
   if (Select-String -Path $script -Pattern 'Visual Studio 11') {
     throw 'the script selects Visual Studio 11'
@@ -40,5 +55,8 @@ try {
   Write-Host 'windows-cmake.ps1: OK'
 } finally {
   Pop-Location
+  foreach ($name in $saved.Keys) {
+    [Environment]::SetEnvironmentVariable($name, $saved[$name])
+  }
   Remove-Item -Recurse -Force $work
 }
